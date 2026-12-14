@@ -14,6 +14,44 @@ This README is the landing page and the **specification of the interface** (mast
 own README with everything that is specific to the family: supported lines, the areas of every line, configuration of
 the data area, ECC behaviour, integration with the Linker and the status of the implementation.
 
+> **Status: STM32C0 implemented (version 1.0.0)** on the branch `Dev/STM32C0` (derived from `Releases/STM32H5` /
+> `Releases/STM32H7`, rewritten for the STM32C0 controller, RM0490 Rev 6 chapter 4). Verified: unit tests (Unity + CMock +
+> RegMem, 54 test cases, the controller emulated by a HW model of RegMem, the flash memory by `Ut_FlashMem.c`) on all 12
+> STM32C0 configurations (C011x4/x6, C031x4/x6, C051x6/x8, C071x8/xB, C091xB/xC, C092xB/xC) and a compilation of the module
+> for the six device lines. The integration tests are compiled and linked only, they have not been run on a board (no
+> STM32C0 board available). A difference from the common proposal is marked as *deviation*.
+>
+> - **Areas.** One bank. `FLASH_AREA_USER`: the whole main flash memory at `0x08000000`, 2 KB pages (`EraseSize`), 64-bit
+>   double words (`ProgramSize` 8), `FLASH_AREA_ATTR_ERASE_REQUIRED`. The size is read from the flash size word of the
+>   engineering bytes (`0x1FFF75A0`, KB); `0x0000` / `0xFFFF` give the default of the CMSIS device header, a size above the
+>   pages that `FLASH_CR.PNB` can select is limited to them (16 pages on C011 / C031, 32 on C051, 64 on C071, 128 on C091 /
+>   C092). `FLASH_AREA_OTP`: 1 KB at `0x1FFF7000`, double words, write once (a double word with one bit at 0 can not be
+>   written again), no erase. No `FLASH_AREA_DATA`. `Endurance` 10000 cycles (not in RM0490): checked against the STM32C071
+>   datasheet DS14693 Rev 2 Table 45 (10 kcycles minimum, -40 to +130 C); the datasheets of the other lines are not available.
+>   The bounded wait of an operation (5 000 000 status reads) lasts longer than the 40 ms maximum of a page erase (Table 44).
+> - **Clock and initialization.** `Flash_Init` requests the flash interface clock (`Rcc_Set_PeriphActive( RCC_PERIPH_FLASH )`,
+>   RCC `FLASHEN`), locks `FLASH_CR` and clears the flags; the module never disables the clock (`FLASHEN` can be cleared
+>   only while the flash is powered down). No default access window: the application adds the windows it erases and writes
+>   (e.g. the Linker region `USER_DATA`).
+> - **Operations.** Page erase (`PER`, `PNB`, `STRT`) and standard double word programming (`PG`) of the user flash and the
+>   OTP; the fast row programming and the mass erase are not used. `FLASH_CR` is unlocked (key sequence, written only when
+>   it is locked: a wrong sequence raises a HardFault) for the time of an operation only. The page selection and `PG` are
+>   verified by read-back. Errors: `WRPERR` - `FLASH_ERR_PROTECTION`; `PGSERR`, `PGAERR`, `SIZERR`, `MISSERR`, `FASTERR` -
+>   `FLASH_ERR_SEQUENCE`; `PROGERR` - `FLASH_ERR_NOT_ERASED`; a controller busy longer than the bounded wait -
+>   `FLASH_ERR_TIMEOUT`. The interrupt style uses the `FLASH` interrupt with `EOPIE` / `ERRIE` enabled for the time of an
+>   operation.
+> - **One bank.** During an erase or a write every read of the flash (code fetch, interrupt vectors) stalls until the
+>   operation finishes (RM0490 4.3.4); the polling and the interrupt style return before the end, the code that runs from
+>   the flash waits at its next flash access.
+> - **Read.** `Flash_Get_Data` and the blank check read aligned 32-bit words (no ECC, a read does not fail).
+> - **No ECC, no data flash, no TrustZone (*deviation*).** `Flash_Get_EccState` and `Flash_Set_EccStateClear` return
+>   `FLASH_REQUEST_ERROR`, `Flash_Handle_Nmi` does nothing, `Flash_Set_AreaSize`, `Flash_Get_ConfigState` and
+>   `Flash_Set_ConfigApply` return `FLASH_REQUEST_ERROR`, `Flash_Get_TrustZoneState` reports `FLASH_FUNCTION_INACTIVE` with
+>   an empty secure watermark. The error callback is never called.
+> - **Not implemented.** Option bytes, read / write / PCROP protection, the securable area, the prefetch and the
+>   instruction cache settings (`FLASH_ACR`, flash latency is set by the Rcc module).
+> - **Device errata.** The errata sheets of the five lines (ES0568, ES0569, ES0618, ES0624, ES0625) have no FLASH erratum.
+
 ---
 
 ## Intent and purpose
@@ -120,6 +158,7 @@ Every family has its own story with the tasks of the implementation, the Linker 
 | STM32H7 (including H7R / H7S) | `Dev/STM32H7` | AB#1073 | planned |
 | STM32L4 / L4+ | `Dev/STM32L4` | AB#1081 | planned |
 | STM32U5 | `Dev/STM32U5` | AB#1089 | planned |
+| STM32C0 | `Dev/STM32C0` | AB#2577 | implemented (1.0.0), unit tests on 12 configurations, integration tests not run (no board) |
 
 ---
 
@@ -136,6 +175,7 @@ with its own values.
 | STM32L4, STM32G4 | 2 KB page (L4+: 8 KB) | 8 B (64 bit) (L4+: 16 B) | 1 - 2 | no | see family branch |
 | STM32F4 | 16 / 64 / 128 KB sectors (non-uniform: one area per uniform group) | 1 - 8 B (by supply voltage) | 1 - 2 | no | 528 B |
 | STM32F7 | 32 / 128 / 256 KB sectors (non-uniform) | 1 - 8 B | 1 - 2 | no | up to 1 KB |
+| STM32C0 | 2 KB page | 8 B (64 bit) | 1 | no | 1 KB |
 
 What it means for the interface:
 
