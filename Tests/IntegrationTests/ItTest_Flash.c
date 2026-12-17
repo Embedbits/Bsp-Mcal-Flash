@@ -69,7 +69,6 @@ void tearDown( void )
 void It_Flash_Get_AreaInfo_RealDevice_UserBanksAndOtp( void )
 {
     flash_AreaId_t   areaCount = 0u;
-    flash_AreaId_t   areaId;
     flash_AreaInfo_t area;
     flash_Address_t  userEnd = IT_FLASH_USER_BASE;
     uint32_t         otpCnt  = 0u;
@@ -77,7 +76,7 @@ void It_Flash_Get_AreaInfo_RealDevice_UserBanksAndOtp( void )
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaCount( FLASH_PERIPH_1, &areaCount ) );
     TEST_ASSERT_GREATER_OR_EQUAL_UINT8( IT_FLASH_AREA_CNT_MIN, areaCount );
 
-    for ( areaId = 0u; areaId < areaCount; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCount; areaId++ )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaInfo( FLASH_PERIPH_1, areaId, &area ) );
         TEST_ASSERT_GREATER_THAN_UINT32( 0u, area.Size );
@@ -128,14 +127,12 @@ void It_Flash_EraseWriteRead_LastUserSector_DataVerified( void )
 {
     flash_Config_t   config;
     flash_AreaId_t   areaCount = 0u;
-    flash_AreaId_t   areaId;
     flash_AreaInfo_t area;
     flash_AreaInfo_t lastArea;
     flash_Address_t  sectorAddr;
     flash_FlagState_t blankState = FLASH_FLAG_INACTIVE;
     flash_DataByte_t data[ IT_FLASH_TEST_SIZE ];
     flash_DataByte_t readBack[ IT_FLASH_TEST_SIZE ];
-    uint32_t         byteId;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaCount( FLASH_PERIPH_1, &areaCount ) );
 
@@ -148,7 +145,7 @@ void It_Flash_EraseWriteRead_LastUserSector_DataVerified( void )
     lastArea.Endurance   = 0u;
     lastArea.Attributes  = FLASH_AREA_ATTR_NONE;
 
-    for ( areaId = 0u; areaId < areaCount; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCount; areaId++ )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaInfo( FLASH_PERIPH_1, areaId, &area ) );
 
@@ -166,7 +163,7 @@ void It_Flash_EraseWriteRead_LastUserSector_DataVerified( void )
     TEST_ASSERT_GREATER_THAN_UINT32( 0u, lastArea.Size );
     sectorAddr = lastArea.Address + lastArea.Size - lastArea.EraseSize;
 
-    for ( byteId = 0u; byteId < IT_FLASH_TEST_SIZE; byteId++ )
+    for ( uint32_t byteId = 0u; byteId < IT_FLASH_TEST_SIZE; byteId++ )
     {
         data[ byteId ] = (flash_DataByte_t)( 0x5Au + ( 3u * byteId ) );
     }
@@ -305,12 +302,10 @@ void It_Flash_DataFlash_EraseProgramRead_DataVerified( void )
 {
     flash_Config_t   config;
     flash_AreaId_t   areaCount = 0u;
-    flash_AreaId_t   areaId;
     flash_AreaInfo_t area;
     flash_AreaInfo_t dataArea;
     flash_DataByte_t data[ IT_FLASH_TEST_SIZE ];
     flash_DataByte_t readBack[ IT_FLASH_TEST_SIZE ];
-    uint32_t         byteId;
     flash_FlagState_t found = FLASH_FLAG_INACTIVE;
     flash_ConfigState_t  configState = FLASH_CONFIG_PENDING;
     flash_RequestState_t cfgRequest  = FLASH_REQUEST_ERROR;
@@ -333,7 +328,7 @@ void It_Flash_DataFlash_EraseProgramRead_DataVerified( void )
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaCount( FLASH_PERIPH_1, &areaCount ) );
 
-    for ( areaId = 0u; areaId < areaCount; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCount; areaId++ )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaInfo( FLASH_PERIPH_1, areaId, &area ) );
 
@@ -351,7 +346,7 @@ void It_Flash_DataFlash_EraseProgramRead_DataVerified( void )
 
     TEST_ASSERT_EQUAL( FLASH_FLAG_ACTIVE, found );                  /* configured by the previous test case */
 
-    for ( byteId = 0u; byteId < IT_FLASH_TEST_SIZE; byteId++ )
+    for ( uint32_t byteId = 0u; byteId < IT_FLASH_TEST_SIZE; byteId++ )
     {
         data[ byteId ] = (flash_DataByte_t)( 0xA5u + ( 5u * byteId ) );
     }
@@ -415,12 +410,11 @@ void It_Flash_Otp_Read_NoNmiResultReported( void )
     flash_DataByte_t     data[ IT_FLASH_OTP_READ_SIZE ];
     flash_EccState_t     eccState;
     flash_RequestState_t readRequest = FLASH_REQUEST_ERROR;
-    uint32_t             offset;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_DefaultConfig( &config ) );
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Init( &config ) );
 
-    for ( offset = 0u; offset < IT_FLASH_OTP_SIZE; offset += IT_FLASH_OTP_READ_SIZE )
+    for ( uint32_t offset = 0u; offset < IT_FLASH_OTP_SIZE; offset += IT_FLASH_OTP_READ_SIZE )
     {
         readRequest = Flash_Get_Data( FLASH_PERIPH_1, IT_FLASH_OTP_BASE + offset, data, IT_FLASH_OTP_READ_SIZE );
 
@@ -449,8 +443,6 @@ void It_Flash_Otp_BlankCheck_ConsistentWithTheContentNoEccLatched( void )
     flash_FlagState_t expected   = FLASH_FLAG_ACTIVE;
     flash_EccState_t  eccState;
     flash_DataByte_t  data[ IT_FLASH_OTP_READ_SIZE ];
-    uint32_t          offset;
-    uint32_t          byteId;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_DefaultConfig( &config ) );
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Init( &config ) );
@@ -460,11 +452,11 @@ void It_Flash_Otp_BlankCheck_ConsistentWithTheContentNoEccLatched( void )
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_EccState( FLASH_PERIPH_1, &eccState ) );
     TEST_ASSERT_BITS_LOW( FLASH_ERR_ECC_DETECTED, eccState.Error );     /* the blank words flagged the error, the module did not latch it */
 
-    for ( offset = 0u; offset < IT_FLASH_OTP_SIZE; offset += IT_FLASH_OTP_READ_SIZE )
+    for ( uint32_t offset = 0u; offset < IT_FLASH_OTP_SIZE; offset += IT_FLASH_OTP_READ_SIZE )
     {
         (void)Flash_Get_Data( FLASH_PERIPH_1, IT_FLASH_OTP_BASE + offset, data, IT_FLASH_OTP_READ_SIZE );    /* a blank word reads as 0xFF with an ECC error */
 
-        for ( byteId = 0u; byteId < IT_FLASH_OTP_READ_SIZE; byteId++ )
+        for ( uint32_t byteId = 0u; byteId < IT_FLASH_OTP_READ_SIZE; byteId++ )
         {
             if ( FLASH_ERASED_VALUE != data[ byteId ] )
             {
@@ -492,13 +484,12 @@ void It_Flash_Otp_ReadBlankWord_EccAddressInTheReadRange( void )
     flash_DataByte_t     data[ IT_FLASH_OTP_READ_SIZE ];
     flash_EccState_t     eccState;
     flash_RequestState_t readState;
-    uint32_t             offset;
     uint32_t             errorCnt = 0u;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_DefaultConfig( &config ) );
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Init( &config ) );
 
-    for ( offset = 0u; offset < IT_FLASH_OTP_SIZE; offset += IT_FLASH_OTP_READ_SIZE )
+    for ( uint32_t offset = 0u; offset < IT_FLASH_OTP_SIZE; offset += IT_FLASH_OTP_READ_SIZE )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Set_EccStateClear( FLASH_PERIPH_1 ) );
 
@@ -536,14 +527,13 @@ void It_Flash_Get_DefaultConfig_RealDevice_WindowPerDataArea( void )
 {
     flash_Config_t   config;
     flash_AreaId_t   areaCount = 0u;
-    flash_AreaId_t   areaId;
     flash_AreaInfo_t area;
     uint32_t         dataCnt = 0u;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_DefaultConfig( &config ) );
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaCount( FLASH_PERIPH_1, &areaCount ) );
 
-    for ( areaId = 0u; areaId < areaCount; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCount; areaId++ )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaInfo( FLASH_PERIPH_1, areaId, &area ) );
 
@@ -592,7 +582,6 @@ void It_Flash_Get_TrustZoneState_RealDevice_StateReadable( void )
 static void ItFlash_Get_LastUserArea( flash_AreaInfo_t * const lastArea )
 {
     flash_AreaId_t   areaCount = 0u;
-    flash_AreaId_t   areaId;
     flash_AreaInfo_t area;
 
     lastArea->Type        = FLASH_AREA_USER;
@@ -606,7 +595,7 @@ static void ItFlash_Get_LastUserArea( flash_AreaInfo_t * const lastArea )
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaCount( FLASH_PERIPH_1, &areaCount ) );
 
-    for ( areaId = 0u; areaId < areaCount; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCount; areaId++ )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaInfo( FLASH_PERIPH_1, areaId, &area ) );
 
@@ -635,13 +624,12 @@ static void ItFlash_Get_LastUserArea( flash_AreaInfo_t * const lastArea )
 static uint32_t ItFlash_Get_DataAreaCnt( void )
 {
     flash_AreaId_t   areaCount = 0u;
-    flash_AreaId_t   areaId;
     flash_AreaInfo_t area;
     uint32_t         dataCnt   = 0u;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaCount( FLASH_PERIPH_1, &areaCount ) );
 
-    for ( areaId = 0u; areaId < areaCount; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCount; areaId++ )
     {
         TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_AreaInfo( FLASH_PERIPH_1, areaId, &area ) );
 

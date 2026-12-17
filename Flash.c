@@ -164,10 +164,18 @@ flash_RequestState_t Flash_Init( const flash_Config_t * const flashConfig )
     {
         retState = Flash_Check_Windows( flashConfig );
     }
+    else
+    {
+        /* Previous step failed */
+    }
 
     if ( ( FLASH_REQUEST_OK == retState ) && ( FLASH_FLAG_INACTIVE != flash_Context.Initialized ) )
     {
         retState = FLASH_REQUEST_ERROR;
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( FLASH_REQUEST_OK == retState )
@@ -178,6 +186,14 @@ flash_RequestState_t Flash_Init( const flash_Config_t * const flashConfig )
         {
             retState = FLASH_REQUEST_ERROR;             /* the cache can not be suspended */
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     if ( FLASH_REQUEST_OK == retState )
@@ -188,6 +204,14 @@ flash_RequestState_t Flash_Init( const flash_Config_t * const flashConfig )
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     if ( FLASH_REQUEST_OK == retState )
@@ -211,7 +235,19 @@ flash_RequestState_t Flash_Init( const flash_Config_t * const flashConfig )
             {
                 flash_Context.Initialized = FLASH_FLAG_INACTIVE;
             }
+            else
+            {
+                /* No action required */
+            }
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -239,12 +275,20 @@ flash_RequestState_t Flash_Deinit( flash_PeriphId_t periphId )
     {
         retState = FLASH_REQUEST_ERROR;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( FLASH_REQUEST_OK == retState )
     {
         if ( FLASH_STYLE_INTERRUPT == flash_Context.Config.OperationStyle )
         {
             retState = Flash_Deinit_Interrupt();
+        }
+        else
+        {
+            /* No action required */
         }
 
         Flash_Hw_Lock();
@@ -253,10 +297,18 @@ flash_RequestState_t Flash_Deinit( flash_PeriphId_t periphId )
         flash_Context.OperationState = FLASH_STATE_IDLE;
         flash_Context.OperationError = FLASH_ERR_NONE;
     }
+    else
+    {
+        /* Previous step failed */
+    }
 
     if ( FLASH_FLAG_INACTIVE == flash_Context.Initialized )
     {
         Flash_Reset_BankSize();                         /* the geometry of the device is read again by the next use */
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -280,6 +332,10 @@ void Flash_Task( void )
         Flash_Service();
         Flash_Service_Ecc();
     }
+    else
+    {
+        /* No action required */
+    }
 }
 
 
@@ -300,8 +356,6 @@ flash_RequestState_t Flash_Get_DefaultConfig( flash_Config_t * const flashConfig
     flash_RequestState_t retState = FLASH_REQUEST_ERROR;
     flash_AreaInfo_t     areaList[ FLASH_AREA_CNT_MAX ];
     flash_AreaId_t       areaCnt;
-    flash_AreaId_t       areaId;
-    uint8_t              windowId;
 
     if ( FLASH_NULL_PTR != flashConfig )
     {
@@ -312,7 +366,7 @@ flash_RequestState_t Flash_Get_DefaultConfig( flash_Config_t * const flashConfig
         flashConfig->OperationCallback = FLASH_NULL_PTR;
         flashConfig->ErrorCallback     = FLASH_NULL_PTR;
 
-        for ( windowId = 0u; windowId < FLASH_WINDOW_MAX; windowId++ )
+        for ( uint8_t windowId = 0u; windowId < FLASH_WINDOW_MAX; windowId++ )
         {
             flashConfig->Windows[ windowId ].Address = 0u;
             flashConfig->Windows[ windowId ].Size    = 0u;
@@ -320,19 +374,27 @@ flash_RequestState_t Flash_Get_DefaultConfig( flash_Config_t * const flashConfig
 
         areaCnt = Flash_Build_AreaList( areaList );
 
-        for ( areaId = 0u; areaId < areaCnt; areaId++ )
+        for ( flash_AreaId_t areaId = 0u; areaId < areaCnt; areaId++ )
         {
             if ( ( FLASH_AREA_DATA == areaList[ areaId ].Type ) && ( FLASH_WINDOW_MAX > flashConfig->WindowCount ) )
             {
-                windowId = flashConfig->WindowCount;
+                const uint8_t windowId = flashConfig->WindowCount;
 
                 flashConfig->Windows[ windowId ].Address = areaList[ areaId ].Address;
                 flashConfig->Windows[ windowId ].Size    = areaList[ areaId ].Size;
                 flashConfig->WindowCount++;
             }
+            else
+            {
+                /* No action required */
+            }
         }
 
         retState = FLASH_REQUEST_OK;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -459,7 +521,6 @@ flash_RequestState_t Flash_Get_Data( flash_PeriphId_t periphId, flash_Address_t 
 {
     flash_RequestState_t retState = FLASH_REQUEST_ERROR;
     flash_AreaInfo_t     areaInfo;
-    flash_Size_t         byteId;
     flash_Error_t        eccError;
     flash_FlagState_t    suspended = FLASH_FLAG_INACTIVE;
     uint32_t             nmiMask;
@@ -479,6 +540,10 @@ flash_RequestState_t Flash_Get_Data( flash_PeriphId_t periphId, flash_Address_t 
     {
         retState = Flash_Suspend_Cache( areaInfo.Type, &suspended );
     }
+    else
+    {
+        /* Previous step failed */
+    }
 
     if ( FLASH_REQUEST_OK == retState )
     {
@@ -486,7 +551,7 @@ flash_RequestState_t Flash_Get_Data( flash_PeriphId_t periphId, flash_Address_t 
 
         nmiMask = Flash_Hw_Mask_EccNmi();
 
-        for ( byteId = 0u; byteId < size; byteId++ )
+        for ( flash_Size_t byteId = 0u; byteId < size; byteId++ )
         {
             data[ byteId ] = Flash_Read_Byte( areaInfo.Type, address + byteId );
         }
@@ -501,6 +566,14 @@ flash_RequestState_t Flash_Get_Data( flash_PeriphId_t periphId, flash_Address_t 
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -540,10 +613,18 @@ flash_RequestState_t Flash_Get_BlankState( flash_PeriphId_t periphId, flash_Addr
     {
         retState = FLASH_REQUEST_ERROR;                 /* an erased location of the area can not be read */
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( FLASH_REQUEST_OK == retState )
     {
         retState = Flash_Is_Blank( areaInfo.Type, address, size, blankState );
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -580,6 +661,10 @@ flash_RequestState_t Flash_Set_EraseStart( flash_PeriphId_t periphId, flash_Addr
     {
         retState = Flash_Check_Access( address, size );
     }
+    else
+    {
+        /* Previous step failed */
+    }
 
     if ( FLASH_REQUEST_OK == retState )
     {
@@ -589,6 +674,14 @@ flash_RequestState_t Flash_Set_EraseStart( flash_PeriphId_t periphId, flash_Addr
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -628,10 +721,18 @@ flash_RequestState_t Flash_Set_WriteStart( flash_PeriphId_t periphId, flash_Addr
     {
         retState = FLASH_REQUEST_ERROR;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( FLASH_REQUEST_OK == retState )
     {
         retState = Flash_Check_Access( address, size );
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     if ( FLASH_REQUEST_OK == retState )
@@ -660,6 +761,14 @@ flash_RequestState_t Flash_Set_WriteStart( flash_PeriphId_t periphId, flash_Addr
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -785,6 +894,10 @@ flash_RequestState_t Flash_Set_EccStateClear( flash_PeriphId_t periphId )
         flash_Context.Ecc.Error   = FLASH_ERR_NONE;
         flash_Context.Ecc.Address = 0u;
     }
+    else
+    {
+        /* Previous step failed */
+    }
 
     return (retState);
 }
@@ -848,7 +961,19 @@ void Flash_Handle_Nmi( void )
             {
                 flash_Context.Config.ErrorCallback( flash_Context.Config.PeriphId, FLASH_ERR_ECC_DETECTED, eccAddress );
             }
+            else
+            {
+                /* No action required */
+            }
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 }
 
@@ -913,6 +1038,10 @@ flash_RequestState_t Flash_Set_AreaSize( flash_PeriphId_t periphId, flash_AreaTy
         {
             flash_Context.ConfigState = Flash_Get_ConfigPending( sectorCnt );
         }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -1018,10 +1147,22 @@ static flash_RequestState_t Flash_Get_DataDistribution( flash_Size_t size, flash
             {
                 sectorCnt[ 1 ] = maxCnt;
             }
+            else
+            {
+                /* No action required */
+            }
 
             sectorCnt[ 0 ] = totalCnt - sectorCnt[ 1 ];
             retState       = FLASH_REQUEST_OK;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -1040,14 +1181,16 @@ static flash_RequestState_t Flash_Get_DataDistribution( flash_Size_t size, flash
  */
 static flash_Error_t Flash_Run_DataConfig( const flash_Size_t * const sectorCnt )
 {
-    flash_Error_t        error    = FLASH_ERR_NONE;
-    flash_FlagState_t    blankState;
-    flash_Size_t         currentCnt;
-    flash_Size_t         bankSize = Flash_Get_BankSize();
-    flash_Address_t      takenAddr;
-    flash_BankId_t       bankId;
+    flash_Error_t     error    = FLASH_ERR_NONE;
+    flash_FlagState_t blankState;
+    flash_Size_t      currentCnt;
+    flash_Size_t      bankSize = Flash_Get_BankSize();
+    flash_Address_t   takenAddr;
 
-    for ( bankId = 0u; ( bankId < FLASH_BANK_CNT ) && ( FLASH_ERR_NONE == error ); bankId++ )
+    for ( flash_BankId_t bankId = 0u;
+          ( FLASH_BANK_CNT  > bankId ) &&
+          ( FLASH_ERR_NONE == error  );
+          bankId++ )
     {
         currentCnt = Flash_Get_DataSectors( bankId );
 
@@ -1061,12 +1204,24 @@ static flash_Error_t Flash_Run_DataConfig( const flash_Size_t * const sectorCnt 
             {
                 error = FLASH_ERR_NOT_ERASED;
             }
+            else
+            {
+                /* No action required */
+            }
+        }
+        else
+        {
+            /* No action required */
         }
     }
 
     if ( FLASH_ERR_NONE == error )
     {
         error = Flash_Program_DataConfig( sectorCnt );
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (error);
@@ -1085,7 +1240,6 @@ static flash_Error_t Flash_Program_DataConfig( const flash_Size_t * const sector
 {
     flash_Error_t        error = FLASH_ERR_NONE;
     flash_RequestState_t hwState;
-    flash_BankId_t       bankId;
 
     Flash_Hw_Clear_Flags();
     error = Flash_Hw_Wait_Ready();
@@ -1098,16 +1252,31 @@ static flash_Error_t Flash_Program_DataConfig( const flash_Size_t * const sector
         {
             hwState = Flash_Hw_Unlock_Options();
         }
+        else
+        {
+            /* Previous step failed */
+        }
 
         if ( FLASH_REQUEST_OK != hwState )
         {
             error = FLASH_ERR_PROTECTION;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( FLASH_ERR_NONE == error )
     {
-        for ( bankId = 0u; ( bankId < FLASH_BANK_CNT ) && ( FLASH_ERR_NONE == error ); bankId++ )
+        for ( flash_BankId_t bankId = 0u;
+              ( FLASH_BANK_CNT  > bankId ) &&
+              ( FLASH_ERR_NONE == error  );
+              bankId++ )
         {
             hwState = Flash_Hw_Set_DataSectors( bankId, sectorCnt[ bankId ] );
 
@@ -1115,13 +1284,25 @@ static flash_Error_t Flash_Program_DataConfig( const flash_Size_t * const sector
             {
                 error = FLASH_ERR_SEQUENCE;
             }
+            else
+            {
+                /* No action required */
+            }
         }
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( FLASH_ERR_NONE == error )
     {
         Flash_Hw_Start_OptionProgram();
         error = Flash_Hw_Wait_Ready();
+    }
+    else
+    {
+        /* No action required */
     }
 
     Flash_Hw_Lock_Options();
@@ -1140,11 +1321,9 @@ static flash_Error_t Flash_Program_DataConfig( const flash_Size_t * const sector
  */
 static void Flash_Save_ValidSectors( void )
 {
-    flash_BankId_t bankId;
-
     if ( FLASH_CONFIG_APPLIED == flash_Context.ConfigState )
     {
-        for ( bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
+        for ( flash_BankId_t bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
         {
             flash_Context.ValidSectors[ bankId ] = Flash_Get_DataSectors( bankId );
         }
@@ -1166,9 +1345,8 @@ static void Flash_Save_ValidSectors( void )
 static flash_ConfigState_t Flash_Get_ConfigPending( const flash_Size_t * const sectorCnt )
 {
     flash_ConfigState_t configState = FLASH_CONFIG_APPLIED;
-    flash_BankId_t      bankId;
 
-    for ( bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
+    for ( flash_BankId_t bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
     {
         if ( flash_Context.ValidSectors[ bankId ] != sectorCnt[ bankId ] )
         {
@@ -1199,6 +1377,10 @@ static flash_RequestState_t Flash_Check_PeriphId( flash_PeriphId_t periphId )
     {
         retState = FLASH_REQUEST_OK;
     }
+    else
+    {
+        /* No action required */
+    }
 
     return (retState);
 }
@@ -1220,6 +1402,10 @@ static flash_RequestState_t Flash_Check_Initialized( flash_PeriphId_t periphId )
     if ( ( FLASH_REQUEST_OK == retState ) && ( FLASH_FLAG_ACTIVE != flash_Context.Initialized ) )
     {
         retState = FLASH_REQUEST_ERROR;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -1245,6 +1431,14 @@ static flash_RequestState_t Flash_Check_Config( const flash_Config_t * const fla
         {
             retState = FLASH_REQUEST_OK;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -1266,9 +1460,11 @@ static flash_RequestState_t Flash_Check_Windows( const flash_Config_t * const fl
     flash_RequestState_t retState = FLASH_REQUEST_OK;
     flash_AreaInfo_t     areaInfo;
     flash_Size_t         unitSize;
-    uint8_t              windowId;
 
-    for ( windowId = 0u; ( windowId < flashConfig->WindowCount ) && ( FLASH_REQUEST_OK == retState ); windowId++ )
+    for ( uint8_t windowId = 0u;
+          ( flashConfig->WindowCount > windowId ) &&
+          ( FLASH_REQUEST_OK        == retState );
+          windowId++ )
     {
         retState = Flash_Find_Area( flashConfig->Windows[ windowId ].Address, flashConfig->Windows[ windowId ].Size, &areaInfo );
 
@@ -1280,6 +1476,10 @@ static flash_RequestState_t Flash_Check_Windows( const flash_Config_t * const fl
             {
                 unitSize = areaInfo.ProgramSize;
             }
+            else
+            {
+                /* No action required */
+            }
 
             if (    ( 0u == unitSize )
                  || ( 0u != ( ( flashConfig->Windows[ windowId ].Address - areaInfo.Address ) % unitSize ) )
@@ -1287,6 +1487,14 @@ static flash_RequestState_t Flash_Check_Windows( const flash_Config_t * const fl
             {
                 retState = FLASH_REQUEST_ERROR;
             }
+            else
+            {
+                /* No action required */
+            }
+        }
+        else
+        {
+            /* Previous step failed */
         }
     }
 
@@ -1308,9 +1516,8 @@ static flash_RequestState_t Flash_Check_Windows( const flash_Config_t * const fl
 static flash_RequestState_t Flash_Check_Access( flash_Address_t address, flash_Size_t size )
 {
     flash_RequestState_t retState = FLASH_REQUEST_ERROR;
-    uint8_t              windowId;
 
-    for ( windowId = 0u; windowId < flash_Context.Config.WindowCount; windowId++ )
+    for ( uint8_t windowId = 0u; windowId < flash_Context.Config.WindowCount; windowId++ )
     {
         if (    ( address >= flash_Context.Config.Windows[ windowId ].Address )
              && ( size <= flash_Context.Config.Windows[ windowId ].Size )
@@ -1318,11 +1525,19 @@ static flash_RequestState_t Flash_Check_Access( flash_Address_t address, flash_S
         {
             retState = FLASH_REQUEST_OK;
         }
+        else
+        {
+            /* No action required */
+        }
     }
 
     if ( FLASH_REQUEST_OK != retState )
     {
         Flash_Set_Result( FLASH_ERR_PROTECTION );
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -1351,10 +1566,18 @@ static flash_RequestState_t Flash_Check_Request( flash_PeriphId_t periphId, flas
     {
         retState = FLASH_REQUEST_ERROR;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( FLASH_REQUEST_OK == retState )
     {
         retState = Flash_Find_Area( address, size, areaInfo );
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     if ( FLASH_REQUEST_OK == retState )
@@ -1374,6 +1597,14 @@ static flash_RequestState_t Flash_Check_Request( flash_PeriphId_t periphId, flas
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -1399,7 +1630,6 @@ static flash_RequestState_t Flash_Is_Blank( flash_AreaType_t areaType, flash_Add
     flash_RequestState_t              retState;
     flash_FlagState_t                 isBlank   = FLASH_FLAG_ACTIVE;
     flash_FlagState_t                 suspended = FLASH_FLAG_INACTIVE;
-    flash_Size_t                      byteId    = 0u;
     flash_DataByte_t                  byteValue;
     flash_Error_t                     eccError;
     uint32_t                          nmiMask;
@@ -1412,8 +1642,10 @@ static flash_RequestState_t Flash_Is_Blank( flash_AreaType_t areaType, flash_Add
 
         nmiMask = Flash_Hw_Mask_EccNmi();
 
-        while ( ( byteId < size                ) &&
-                ( FLASH_FLAG_ACTIVE == isBlank )    )
+        for ( flash_Size_t byteId = 0u;
+              ( size               > byteId  ) &&
+              ( FLASH_FLAG_ACTIVE == isBlank );
+              byteId++ )
         {
             byteValue = Flash_Read_Byte( areaType, address + byteId );
 
@@ -1421,8 +1653,10 @@ static flash_RequestState_t Flash_Is_Blank( flash_AreaType_t areaType, flash_Add
             {
                 isBlank = FLASH_FLAG_INACTIVE;
             }
-
-            byteId++;
+            else
+            {
+                /* No action required */
+            }
         }
 
         Flash_Resume_Cache( suspended );
@@ -1443,8 +1677,16 @@ static flash_RequestState_t Flash_Is_Blank( flash_AreaType_t areaType, flash_Add
         {
             isBlank = FLASH_FLAG_INACTIVE;              /* an uncorrectable error: the range is not usable as blank */
         }
+        else
+        {
+            /* No action required */
+        }
 
         *blankState = isBlank;
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -1482,6 +1724,10 @@ static flash_RequestState_t Flash_Suspend_Cache( flash_AreaType_t areaType, flas
             retState = FLASH_REQUEST_ERROR;
         }
     }
+    else
+    {
+        /* No action required */
+    }
 
     return (retState);
 }
@@ -1497,6 +1743,10 @@ static void Flash_Resume_Cache( flash_FlagState_t suspended )
     if ( FLASH_FLAG_ACTIVE == suspended )
     {
         (void)Cache_Set_Resume( CACHE_INSTRUCTION );
+    }
+    else
+    {
+        /* No action required */
     }
 }
 
@@ -1592,6 +1842,14 @@ static flash_Error_t Flash_Run_Operation( flash_OperationType_t operation, const
         {
             error = FLASH_ERR_PROTECTION;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( ( FLASH_ERR_NONE == error ) && ( FLASH_OPERATION_WRITE == operation ) )
@@ -1602,6 +1860,14 @@ static flash_Error_t Flash_Run_Operation( flash_OperationType_t operation, const
         {
             error = FLASH_ERR_SEQUENCE;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( FLASH_ERR_NONE == error )
@@ -1610,8 +1876,16 @@ static flash_Error_t Flash_Run_Operation( flash_OperationType_t operation, const
         {
             Flash_Hw_Set_Interrupts( FLASH_FUNCTION_ACTIVE );
         }
+        else
+        {
+            /* No action required */
+        }
 
         error = Flash_Start_Unit();
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( FLASH_ERR_NONE != error )
@@ -1640,10 +1914,10 @@ static flash_Error_t Flash_Run_Operation( flash_OperationType_t operation, const
  */
 static flash_Error_t Flash_Run_Blocking( void )
 {
-    flash_TimeoutCnt_t timeoutCnt = FLASH_HW_BUSY_TIMEOUT_CNT;
-    flash_Size_t       unitId     = flash_Context.Operation.UnitId;
+    flash_TimeoutCnt_t unitStartCnt = 0u;               /* value of the loop counter at the start of the actual unit */
+    flash_Size_t       unitId       = flash_Context.Operation.UnitId;
 
-    while ( FLASH_STATE_BUSY == flash_Context.OperationState )
+    for ( flash_TimeoutCnt_t serviceCnt = 0u; FLASH_STATE_BUSY == flash_Context.OperationState; serviceCnt++ )
     {
         Flash_Service();
 
@@ -1651,17 +1925,21 @@ static flash_Error_t Flash_Run_Blocking( void )
         {
             if ( unitId != flash_Context.Operation.UnitId )
             {
-                unitId     = flash_Context.Operation.UnitId;
-                timeoutCnt = FLASH_HW_BUSY_TIMEOUT_CNT;
+                unitId       = flash_Context.Operation.UnitId;
+                unitStartCnt = serviceCnt + 1u;
             }
-            else if ( 0u < timeoutCnt )
-            {
-                timeoutCnt--;
-            }
-            else
+            else if ( FLASH_HW_BUSY_TIMEOUT_CNT <= ( serviceCnt - unitStartCnt ) )
             {
                 Flash_Finish( FLASH_ERR_TIMEOUT );
             }
+            else
+            {
+                /* The unit is running */
+            }
+        }
+        else
+        {
+            /* No action required */
         }
     }
 
@@ -1689,6 +1967,10 @@ static flash_Error_t Flash_Start_Unit( void )
         if ( FLASH_REQUEST_OK != hwState )
         {
             error = FLASH_ERR_SEQUENCE;
+        }
+        else
+        {
+            /* No action required */
         }
     }
     else
@@ -1736,7 +2018,19 @@ static void Flash_Service( void )
                     {
                         finished = FLASH_FLAG_INACTIVE;
                     }
+                    else
+                    {
+                        /* No action required */
+                    }
                 }
+                else
+                {
+                    /* No action required */
+                }
+            }
+            else
+            {
+                /* No action required */
             }
 
             if ( FLASH_FLAG_ACTIVE == finished )
@@ -1748,8 +2042,24 @@ static void Flash_Service( void )
                 {
                     flash_Context.Config.OperationCallback( flash_Context.Config.PeriphId, operation, flash_Context.Operation.Address, flash_Context.Operation.Size, error );
                 }
+                else
+                {
+                    /* No action required */
+                }
+            }
+            else
+            {
+                /* No action required */
             }
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 }
 
@@ -1766,6 +2076,10 @@ static void Flash_Service_Ecc( void )
     if ( ( FLASH_ERR_NONE != eccError ) && ( FLASH_NULL_PTR != flash_Context.Config.ErrorCallback ) )
     {
         flash_Context.Config.ErrorCallback( flash_Context.Config.PeriphId, eccError, flash_Context.Ecc.Address );
+    }
+    else
+    {
+        /* No action required */
     }
 }
 
@@ -1785,12 +2099,20 @@ static void Flash_Finish( flash_Error_t error )
     {
         Flash_Hw_Set_Interrupts( FLASH_FUNCTION_INACTIVE );
     }
+    else
+    {
+        /* No action required */
+    }
 
     Flash_Hw_Lock();
 
     if ( FLASH_AREA_USER == flash_Context.Operation.Area.Type )
     {
         (void)Cache_Set_Invalidate( CACHE_INSTRUCTION );        /* the cache may hold the old content of the flash */
+    }
+    else
+    {
+        /* No action required */
     }
 
     Flash_Set_Result( error );
@@ -1825,16 +2147,28 @@ static flash_RequestState_t Flash_Init_Interrupt( flash_IrqPrio_t irqPrio )
     {
         nvicState = Nvic_Set_PeriphIrq_Prio( NVIC_PERIPH_IRQ_FLASH, irqPrio );
     }
+    else
+    {
+        /* Previous step failed */
+    }
 
     if ( NVIC_REQUEST_OK == nvicState )
     {
         nvicState = Nvic_Set_PeriphIrq_Active( NVIC_PERIPH_IRQ_FLASH );
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     if ( NVIC_REQUEST_OK == nvicState )
     {
         Flash_Hw_Set_EccInterrupt( FLASH_FUNCTION_ACTIVE );
         retState = FLASH_REQUEST_OK;
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -1858,6 +2192,10 @@ static flash_RequestState_t Flash_Deinit_Interrupt( void )
     if ( NVIC_REQUEST_OK == nvicState )
     {
         retState = FLASH_REQUEST_OK;
+    }
+    else
+    {
+        /* Previous step failed */
     }
 
     return (retState);
@@ -1929,14 +2267,12 @@ static flash_Error_t Flash_Write_QuadWord( flash_Address_t address, const flash_
 {
     flash_Error_t error;
     uint32_t      words[ FLASH_HW_QUADWORD_WORD_CNT ];
-    uint32_t      wordId;
-    uint32_t      byteId;
 
-    for ( wordId = 0u; wordId < FLASH_HW_QUADWORD_WORD_CNT; wordId++ )
+    for ( uint32_t wordId = 0u; wordId < FLASH_HW_QUADWORD_WORD_CNT; wordId++ )
     {
         words[ wordId ] = 0u;
 
-        for ( byteId = 0u; byteId < FLASH_BYTES_PER_WORD; byteId++ )
+        for ( uint32_t byteId = 0u; byteId < FLASH_BYTES_PER_WORD; byteId++ )
         {
             words[ wordId ] |= (uint32_t)data[ ( wordId * FLASH_BYTES_PER_WORD ) + byteId ] << ( FLASH_BITS_PER_BYTE * byteId );
         }
@@ -1971,8 +2307,16 @@ static flash_Error_t Flash_Latch_Ecc( void )
         {
             flash_Context.Ecc.Address = eccAddress;
         }
+        else
+        {
+            /* No action required */
+        }
 
         flash_Context.Ecc.Error |= eccError;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (eccError);

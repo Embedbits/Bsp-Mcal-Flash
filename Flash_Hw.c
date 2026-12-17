@@ -89,6 +89,14 @@ flash_RequestState_t Flash_Hw_Unlock( void )
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -123,15 +131,16 @@ void Flash_Hw_Clear_Flags( void )
  */
 flash_Error_t Flash_Hw_Wait_Ready( void )
 {
-    flash_Error_t      retError   = FLASH_ERR_NONE;
-    flash_TimeoutCnt_t timeoutCnt = FLASH_HW_BUSY_TIMEOUT_CNT;
-    uint32_t           status;
+    flash_Error_t retError = FLASH_ERR_NONE;
+    uint32_t      status;
 
     status = FLASH_NS->NSSR;
 
-    while ( ( 0u != ( status & FLASH_HW_BUSY_MASK ) ) && ( 0u < timeoutCnt ) )
+    for ( flash_TimeoutCnt_t timeoutCnt = 0u;
+          ( 0u                       != ( status & FLASH_HW_BUSY_MASK ) ) &&
+          ( FLASH_HW_BUSY_TIMEOUT_CNT > timeoutCnt                      );
+          timeoutCnt++ )
     {
-        timeoutCnt--;
         status = FLASH_NS->NSSR;
     }
 
@@ -161,6 +170,10 @@ flash_FlagState_t Flash_Hw_Get_BusyState( void )
     if ( 0u != ( FLASH_NS->NSSR & FLASH_HW_BUSY_MASK ) )
     {
         busyState = FLASH_FLAG_ACTIVE;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (busyState);
@@ -255,6 +268,10 @@ flash_RequestState_t Flash_Hw_Start_SectorErase( flash_BankId_t bankId, uint32_t
     {
         selection |= FLASH_CR_BKSEL;
     }
+    else
+    {
+        /* No action required */
+    }
 
     regValue  = FLASH_NS->NSCR;
     regValue &= ~FLASH_HW_SECTOR_MASK;
@@ -267,6 +284,10 @@ flash_RequestState_t Flash_Hw_Start_SectorErase( flash_BankId_t bankId, uint32_t
     {
         FLASH_NS->NSCR |= FLASH_CR_START;
         retState = FLASH_REQUEST_OK;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -300,6 +321,10 @@ flash_RequestState_t Flash_Hw_Start_Program( void )
     {
         retState = FLASH_REQUEST_OK;
     }
+    else
+    {
+        /* No action required */
+    }
 
     return (retState);
 }
@@ -318,11 +343,10 @@ void Flash_Hw_Program_QuadWord( flash_Address_t address, const uint32_t * const 
 {
     volatile uint32_t * destAddr = (volatile uint32_t *)(uintptr_t)address;
     uint32_t            primask  = __get_PRIMASK();
-    uint32_t            wordId;
 
     __disable_irq();
 
-    for ( wordId = 0u; wordId < FLASH_HW_QUADWORD_WORD_CNT; wordId++ )
+    for ( uint32_t wordId = 0u; wordId < FLASH_HW_QUADWORD_WORD_CNT; wordId++ )
     {
         destAddr[ wordId ] = words[ wordId ];
     }
@@ -382,16 +406,28 @@ flash_Error_t Flash_Hw_Read_Ecc( flash_Size_t bankSize, flash_Address_t * const 
         retError |= FLASH_ERR_ECC_CORRECTED;
         regValue  = corrReg;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( detReg & FLASH_ECCR_ECCD ) )
     {
         retError |= FLASH_ERR_ECC_DETECTED;
         regValue  = detReg;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( FLASH_ERR_NONE != retError )
     {
         *address = Flash_Hw_Decode_EccAddress( regValue, bankSize );
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retError);
@@ -409,10 +445,18 @@ void Flash_Hw_Clear_Ecc( flash_Error_t eccMask )
     {
         FLASH_NS->ECCCORR |= FLASH_ECCR_ECCC;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( eccMask & FLASH_ERR_ECC_DETECTED ) )
     {
         FLASH_NS->ECCDETR |= FLASH_ECCR_ECCD;
+    }
+    else
+    {
+        /* No action required */
     }
 }
 
@@ -443,6 +487,10 @@ void Flash_Hw_Restore_EccNmi( uint32_t previousMask )
     {
         SBS->ECCNMIR &= ~SBS_ECCNMIR_ECCNMI_MASK_EN;
     }
+    else
+    {
+        /* No action required */
+    }
 }
 
 
@@ -464,6 +512,14 @@ flash_RequestState_t Flash_Hw_Unlock_Options( void )
         {
             retState = FLASH_REQUEST_ERROR;
         }
+        else
+        {
+            /* No action required */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retState);
@@ -502,6 +558,10 @@ flash_RequestState_t Flash_Hw_Set_DataSectors( flash_BankId_t bankId, flash_Size
     {
         regValue = FLASH_EDATAR_EDATA_EN | ( ( sectorCnt - 1u ) & FLASH_EDATAR_EDATA_STRT );
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u == bankId )
     {
@@ -517,6 +577,10 @@ flash_RequestState_t Flash_Hw_Set_DataSectors( flash_BankId_t bankId, flash_Size
     if ( regValue == readBack )
     {
         retState = FLASH_REQUEST_OK;
+    }
+    else
+    {
+        /* No action required */
     }
 #else
     (void)bankId;
@@ -548,8 +612,7 @@ void Flash_Hw_Start_OptionProgram( void )
 void Flash_Hw_Get_TrustZoneState( flash_TrustZoneState_t * const state )
 {
 #if defined(FLASH_OPTSR2_TZEN)
-    uint32_t       regValue;
-    flash_BankId_t bankId;
+    uint32_t regValue;
 
     regValue = ( FLASH_NS->OPTSR2_CUR & FLASH_OPTSR2_TZEN ) >> FLASH_OPTSR2_TZEN_Pos;
 
@@ -562,7 +625,7 @@ void Flash_Hw_Get_TrustZoneState( flash_TrustZoneState_t * const state )
         state->TzState = FLASH_FUNCTION_INACTIVE;
     }
 
-    for ( bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
+    for ( flash_BankId_t bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
     {
         if ( 0u == bankId )
         {
@@ -579,11 +642,9 @@ void Flash_Hw_Get_TrustZoneState( flash_TrustZoneState_t * const state )
                                                          >> FLASH_SECWMR_SECWM_END_Pos;
     }
 #else
-    flash_BankId_t bankId;
-
     state->TzState = FLASH_FUNCTION_INACTIVE;
 
-    for ( bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
+    for ( flash_BankId_t bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
     {
         state->SecureWatermark[ bankId ].StartSector = 0u;
         state->SecureWatermark[ bankId ].EndSector   = 0u;
@@ -608,15 +669,27 @@ static flash_Error_t Flash_Hw_Decode_Errors( uint32_t status )
     {
         retError |= FLASH_ERR_PROTECTION;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( status & ( FLASH_SR_PGSERR | FLASH_SR_STRBERR | FLASH_SR_INCERR ) ) )
     {
         retError |= FLASH_ERR_SEQUENCE;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( status & FLASH_SR_OPTCHANGEERR ) )
     {
         retError |= FLASH_ERR_OPERATION;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (retError);
@@ -644,6 +717,10 @@ static flash_Address_t Flash_Hw_Decode_EccAddress( uint32_t regValue, flash_Size
     if ( 0u != ( regValue & FLASH_ECCR_BK_ECC ) )
     {
         bankId = 1u;
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( 0u != ( regValue & FLASH_ECCR_OTP_ECC ) )
@@ -700,30 +777,54 @@ static uint32_t Flash_Hw_Get_ClearMask( uint32_t status )
     {
         clearMask |= FLASH_CCR_CLR_EOP;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( status & FLASH_SR_WRPERR ) )
     {
         clearMask |= FLASH_CCR_CLR_WRPERR;
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( 0u != ( status & FLASH_SR_PGSERR ) )
     {
         clearMask |= FLASH_CCR_CLR_PGSERR;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( status & FLASH_SR_STRBERR ) )
     {
         clearMask |= FLASH_CCR_CLR_STRBERR;
+    }
+    else
+    {
+        /* No action required */
     }
 
     if ( 0u != ( status & FLASH_SR_INCERR ) )
     {
         clearMask |= FLASH_CCR_CLR_INCERR;
     }
+    else
+    {
+        /* No action required */
+    }
 
     if ( 0u != ( status & FLASH_SR_OPTCHANGEERR ) )
     {
         clearMask |= FLASH_CCR_CLR_OPTCHANGEERR;
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (clearMask);

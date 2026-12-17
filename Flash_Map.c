@@ -88,16 +88,15 @@ static void             Flash_Fill_Otp          ( flash_AreaInfo_t * const areaI
 flash_AreaId_t Flash_Build_AreaList( flash_AreaInfo_t * const areaList )
 {
     flash_AreaId_t areaCnt = 0u;
-    flash_BankId_t bankId;
     flash_Size_t   sectorCnt;
 
-    for ( bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
+    for ( flash_BankId_t bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
     {
         Flash_Fill_User( &areaList[ areaCnt ], bankId );
         areaCnt++;
     }
 
-    for ( bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
+    for ( flash_BankId_t bankId = 0u; bankId < FLASH_BANK_CNT; bankId++ )
     {
         sectorCnt = Flash_Get_DataSectors( bankId );
 
@@ -105,6 +104,10 @@ flash_AreaId_t Flash_Build_AreaList( flash_AreaInfo_t * const areaList )
         {
             Flash_Fill_Data( &areaList[ areaCnt ], bankId, sectorCnt );
             areaCnt++;
+        }
+        else
+        {
+            /* No action required */
         }
     }
 
@@ -137,6 +140,14 @@ flash_Size_t Flash_Get_BankSize( void )
 
             (void)Cache_Set_Resume( CACHE_INSTRUCTION );
         }
+        else
+        {
+            /* Previous step failed */
+        }
+    }
+    else
+    {
+        /* No action required */
     }
 
     return (flash_Map_BankSize);
@@ -217,6 +228,10 @@ uint32_t Flash_Get_SectorId( const flash_AreaInfo_t * const areaInfo, flash_Addr
     {
         sectorId += (uint32_t)FLASH_SECTOR_NB - ( areaInfo->Size / areaInfo->EraseSize );
     }
+    else
+    {
+        /* No action required */
+    }
 
     return (sectorId);
 }
@@ -236,11 +251,10 @@ flash_RequestState_t Flash_Find_Area( flash_Address_t address, flash_Size_t size
     flash_RequestState_t retState = FLASH_REQUEST_ERROR;
     flash_AreaInfo_t     areaList[ FLASH_AREA_CNT_MAX ];
     flash_AreaId_t       areaCnt;
-    flash_AreaId_t       areaId;
 
     areaCnt = Flash_Build_AreaList( areaList );
 
-    for ( areaId = 0u; areaId < areaCnt; areaId++ )
+    for ( flash_AreaId_t areaId = 0u; areaId < areaCnt; areaId++ )
     {
         if (    ( 0u < size )
              && ( address >= areaList[ areaId ].Address )
@@ -249,6 +263,10 @@ flash_RequestState_t Flash_Find_Area( flash_Address_t address, flash_Size_t size
         {
             *areaInfo = areaList[ areaId ];
             retState  = FLASH_REQUEST_OK;
+        }
+        else
+        {
+            /* No action required */
         }
     }
 
@@ -284,6 +302,10 @@ flash_Size_t Flash_Get_DataSectors( flash_BankId_t bankId )
     {
         sectorCnt = ( ( regValue & FLASH_EDATAR_EDATA_STRT ) >> FLASH_EDATAR_EDATA_STRT_Pos ) + 1u;
     }
+    else
+    {
+        /* No action required */
+    }
 #else
     (void)bankId;
 #endif /* FLASH_EDATAR_EDATA_EN */
@@ -313,6 +335,10 @@ static void Flash_Fill_User( flash_AreaInfo_t * const areaInfo, flash_BankId_t b
     if ( bankSize > dataSize )
     {
         areaInfo->Size = bankSize - dataSize;
+    }
+    else
+    {
+        /* No action required */
     }
 
     areaInfo->EraseSize   = FLASH_USER_ERASE_SIZE;

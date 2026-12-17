@@ -10,6 +10,7 @@
 
 /* ============================= INCLUDES =================================== */
 #include "Ut_FlashMem.h"                    /* Self include                   */
+#include "Flash_Types.h"                    /* FLASH_NULL_PTR                 */
 #include <string.h>                         /* memset                         */
 #include <stdint.h>                         /* uintptr_t                      */
 
@@ -82,7 +83,7 @@ static void utFlashMem_AutoInit( void )
 
     if ( MAP_FAILED == mapAddr )
     {
-        mapAddr = NULL;
+        mapAddr = FLASH_NULL_PTR;
     }
 #endif
 

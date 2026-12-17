@@ -131,8 +131,8 @@ typedef struct
     uint32_t             ResumeCnt;       /**< Count of the resumes                                              */
     uint32_t             InvalidateCnt;   /**< Count of the invalidations                                        */
     cache_RequestState_t SuspendResult;   /**< Result of the suspend (set by the tests)                          */
-    uint16_t             SizeKbSuspended; /**< Flash size register readable while suspended (0: not modelled)   */
-    volatile uint8_t *   ResumePoison;    /**< Byte of the memory cleared by a resume (NULL: none)               */
+    uint16_t             SizeKbSuspended; /**< Flash size register readable while suspended (0: not modelled)    */
+    volatile uint8_t *   ResumePoison;    /**< Byte of the memory cleared by a resume (FLASH_NULL_PTR: none)     */
     uint32_t             ResumeEccd;      /**< Value stored to the ECC detection register by a resume (0: none)  */
 }   utFlash_CacheRecord_t;
 
@@ -348,7 +348,6 @@ void Ut_Flash_Get_AreaInfo_InvalidParameters_ReturnError( void )
 void Ut_Flash_Get_DefaultConfig_NoDataFlash_BlockingWithoutWindows( void )
 {
     flash_Config_t config;
-    uint32_t       windowId;
 
     TEST_ASSERT_EQUAL( FLASH_REQUEST_OK, Flash_Get_DefaultConfig( &config ) );
 
@@ -359,7 +358,7 @@ void Ut_Flash_Get_DefaultConfig_NoDataFlash_BlockingWithoutWindows( void )
     TEST_ASSERT_NULL( config.OperationCallback );
     TEST_ASSERT_NULL( config.ErrorCallback );
 
-    for ( windowId = 0u; windowId < FLASH_WINDOW_MAX; windowId++ )
+    for ( uint32_t windowId = 0u; windowId < FLASH_WINDOW_MAX; windowId++ )
     {
         TEST_ASSERT_EQUAL_UINT32( 0u, config.Windows[ windowId ].Address );
         TEST_ASSERT_EQUAL_UINT32( 0u, config.Windows[ windowId ].Size );
@@ -1858,11 +1857,10 @@ void Ut_Flash_Get_EccState_OtpError_AddressDecoded( void )
     /* The words measured on STM32H503 (Bug AB#1191): 0x08FFF000 / 0x08FFF004 / 0x08FFF010 / 0x08FFF7FC report 0x200 / 0x201 / 0x204 / 0x3FF */
     static const uint32_t wordIdList[] = { 0u, 1u, 4u, UT_FLASH_ECC_OTP_WORD_CNT - 1u };
     flash_EccState_t eccState;
-    uint32_t         listId;
 
     Ut_Flash_Init();
 
-    for ( listId = 0u; listId < ( sizeof( wordIdList ) / sizeof( wordIdList[ 0 ] ) ); listId++ )
+    for ( uint32_t listId = 0u; listId < ( sizeof( wordIdList ) / sizeof( wordIdList[ 0 ] ) ); listId++ )
     {
         FLASH_NS->ECCDETR = FLASH_ECCR_ECCD | FLASH_ECCR_OTP_ECC | ( UT_FLASH_ECC_OTP_FIRST + wordIdList[ listId ] );
 
@@ -2710,9 +2708,7 @@ static void Ut_Flash_Unlock( void )
 /** Fills a buffer with a pattern */
 static void Ut_Flash_Fill( flash_DataByte_t * data, uint32_t dataLen, uint8_t seed )
 {
-    uint32_t byteId;
-
-    for ( byteId = 0u; byteId < dataLen; byteId++ )
+    for ( uint32_t byteId = 0u; byteId < dataLen; byteId++ )
     {
         data[ byteId ] = (flash_DataByte_t)( seed + ( 7u * byteId ) );
     }
